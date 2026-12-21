@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d100b">
+  <title>Доска квестов для D&D — Медный грифон</title>
+  <meta name="description" content="Девять бесплатных приключений для D&D на 1–3 сессии. Выбирайте объявления в таверне, отправляйте их игрокам и открывайте готовые сцены для мастера.">
+  <link rel="icon" href="assets/die.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="assets/tavern.webp">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/alegreya-cyrillic.woff2">
+  <link rel="stylesheet" href="board.css">
+  <script defer src="stories.js"></script>
+  <script defer src="board.js"></script>
+  <script defer src="ads.js"></script>
+</head>
+<body>
+  <header>
+    <div class="top wrap">
+      <a class="brand" href="#board" aria-label="Медный грифон, к доске"><img src="assets/die.svg" width="46" height="46" alt="">Медный грифон</a>
+      <nav aria-label="Разделы">
+        <a href="#board" id="board-link" aria-current="page"><i data-icon="scroll"></i>Доска квестов</a>
+        <a href="#journal" id="journal-link"><i data-icon="book"></i>Мой журнал<span id="count" hidden></span></a>
+      </nav>
+      <div class="tools">
+        <button id="sound" class="icon" type="button" aria-label="Звуки камина" title="Включить звуки камина" aria-pressed="false"><i data-icon="mute"></i></button>
+        <button id="help" class="icon" type="button" aria-label="Как пользоваться доской" title="Как пользоваться доской"><i data-icon="help"></i></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="heading">
+      <h1><span>Доска квестов</span></h1>
+      <p id="subtitle">Мини-кампании для D&amp;D на 1–3 сессии</p>
+    </div>
+    <div class="controls">
+      <div id="filters" role="group" aria-label="Фильтры квестов">
+        <label><i data-icon="shield"></i><select id="level" aria-label="Уровень персонажей">
+          <option value="">Все уровни</option>
+          <option value="1">1–3 уровень</option>
+          <option value="4">4–6 уровень</option>
+          <option value="7">7–9 уровень</option>
+        </select><i data-icon="down"></i></label>
+        <label><i data-icon="swords"></i><select id="type" aria-label="Тип квеста">
+          <option value="">Все типы</option>
+        </select><i data-icon="down"></i></label>
+        <label><i data-icon="hourglass"></i><select id="duration" aria-label="Длительность">
+          <option value="">Длительность</option>
+          <option value="1">1 сессия</option>
+          <option value="2">2 сессии</option>
+          <option value="3">3 сессии</option>
+        </select><i data-icon="down"></i></label>
+      </div>
+      <button id="random" class="primary" type="button"><i data-icon="die"></i>Случайный квест</button>
+    </div>
+    <div id="notice" hidden></div>
+    <div class="sr" id="total" role="status"></div>
+    <section id="posters" aria-label="Объявления"></section>
+    <noscript>Для работы доски включите JavaScript в браузере.</noscript>
+  </main>
+  <footer class="wrap">
+    <span>Медный грифон</span><i data-icon="die"></i><button type="button" id="about">О таверне</button>
+  </footer>
+  <dialog id="dialog" aria-labelledby="modal-title">
+    <button class="close icon" type="button" aria-label="Закрыть" autofocus><i data-icon="cross"></i></button>
+    <div id="page"></div>
+    <span role="status" id="feedback"></span>
+  </dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>
