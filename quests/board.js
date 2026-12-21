@@ -2,6 +2,9 @@
 
 const $ = selector => document.querySelector(selector);
 const paths = {
+  search: '<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+  star: '<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/>',
+  back: '<path d="m10 5-7 7 7 7M3 12h18"/>',
   scroll: '<path d="M5 3h13a3 3 0 0 1 3 3v3h-5M8 21h10a3 3 0 0 1-3-3v-2H2v2a3 3 0 0 0 3 3h3ZM5 16V6a3 3 0 0 1 3-3m10 0a3 3 0 0 0-3 3v10M8 8h4m-4 4h4"/>',
   book: '<path d="M12 6C9 4 5 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2Zm0 0v15M5 8l4 1m-4 3 4 1m6-4 4-1m-4 5 4-1"/>',
   mute: '<path d="M11 4 5 9H2v6h3l6 5ZM16 9l6 6m-6 0 6-6"/>',
@@ -24,20 +27,21 @@ function icon(name) {
   return `<svg aria-hidden="true" viewBox="0 0 24 24" class="i ${name}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
 }
 document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
-for (const type of new Set(stories.map(s => s.type))) $('#type').add(new Option(type, type));
-const filters = [...document.querySelectorAll('select')];
+const allStories = [...adventures, ...stories];
+const isCase = q => Boolean(q.place);
+for (let i=1;i<=9;i++) $('#exact').append(new Option(i+' уровень','exact-'+i));
+for (const type of new Set(allStories.map(s => s.type))) $('#type').add(new Option(type, type));
+const filters = [...document.querySelectorAll('#filters select')];
 const board = $('#posters');
 const dialog = $('#dialog');
 const page = $('#page');
 const progress = {saved: 'В закладках', active: 'В работе', done: 'Завершён'};
-const ads = ['between', 'lower'].map(id => {
-  const box = document.createElement('aside');
-  box.id = id;
-  box.className = 'sponsor';
-  box.setAttribute('aria-label', 'Реклама');
-  box.innerHTML = `<small>Реклама</small><div id="ad-${id}"></div>`;
-  return box;
-});
+const reader = $('#reader');
+const boardTitle = document.title;
+const batch = 9;
+let limit = batch;
+let boardY = 0;
+let readingQuest = null;
 let journal = false;
 let visible = [];
 let current = null;
@@ -72,13 +76,14 @@ function message(text) {
   toastTimer = setTimeout(() => { target.textContent = ''; }, 3200);
 }
 function art(q) {
-  const i = stories.indexOf(q);
+  const i = q.art ?? stories.indexOf(q);
+  if (i===9) return '<div class="art mine" aria-hidden="true"></div>';
   return `<div class="art" style="background-position:${i % 3 * 50}% ${Math.floor(i / 3) * 50}%" aria-hidden="true"></div>`;
 }
-const range = q => `${q.level}–${q.level + 2}`;
+const range = q => isCase(q) ? String(q.level) : `${q.level}–${q.level + 2}`;
 const lengthText = q => q.sessions === 1 ? '1 сессия' : `${q.sessions} сессии`;
 const seal = q => `<span aria-hidden="true" class="seal color${q.seal}"></span>`;
-const tag = q => `<span class="tag color${q.seal}">${q.type}</span>`;
+const tag = q => `<span class="tag color${q.seal}">${q.holiday === "День святого Валентина" ? "14 февраля" : q.holiday || q.type}</span>`;
 const statusOf = q => read(q).state;
 const actionLabel = q => statusOf(q) === 'saved' ? 'Убрать закладку' : statusOf(q) ? 'Открыть запись' : 'Добавить в журнал';
 function poster(q) {
@@ -94,7 +99,7 @@ function poster(q) {
     <p>${q.hook}</p>
     <div class="facts">
       <span>${icon('hourglass')}${lengthText(q)}</span>
-      <span title="Награда в золотых монетах">${icon('coin')}${q.gold} зм</span>
+      <span title="Награда в золотых монетах">${icon('coin')}${isCase(q)?"до ":""}${q.gold} зм</span>
       ${seal(q)}
     </div>
     ${state && (journal || state !== 'saved') ? `<span class="ribbon">${progress[state]}</span>` : ''}`;
@@ -114,15 +119,35 @@ function poster(q) {
   };
   return card;
 }
+function setSearch(active) {
+  $('#search-box').hidden = !active;
+  $('#find').setAttribute('aria-expanded', String(active));
+  if (active) $('#query').focus();
+  else $('#query').value = '';
+}
 function resetFilters() {
+  setSearch(false);
+  limit = batch;
   filters.forEach(s => s.value = '');
   render();
 }
 function render() {
-  const [level, type, time] = filters.map(s => s.value);
-  const saved = stories.filter(statusOf);
-  visible = (journal ? saved : stories).filter(q => (!level || q.level === +level) &&
-    (!type || q.type === type) && (!time || q.sessions === +time));
+  const [level,type,time,season] = filters.map(s => s.value);
+  const saved = allStories.filter(statusOf);
+  const archive = season==='archive';
+  const pool = journal ? saved : archive ? stories : adventures;
+  const normalize = s => s.toLowerCase().replace(/ё/g,'е');
+  const words = normalize($('#query').value.trim()).split(/\s+/).filter(Boolean);
+  visible = pool.filter(q => {
+    if (level && level.startsWith('exact-')) {
+      const n = Number(level.slice(6));
+      if (n<q.level || n>q.level+(isCase(q)?0:2)) return false;
+    } else if (level && (q.level<+level || q.level>+level+2)) return false;
+    if (type && type!==q.type || time && +time!==q.sessions) return false;
+    if (season && !(archive ? !isCase(q) : season==='regular' ? isCase(q) && !q.holiday : season===q.holiday)) return false;
+    const search = normalize([q.id,q.name,q.hook,q.job,q.client,q.type,q.place,q.holiday].join(' '));
+    return words.every(w=>search.includes(w));
+  });
   const emptyJournal = journal && !saved.length;
   $('#count').hidden = !saved.length;
   $('#count').textContent = saved.length;
@@ -131,8 +156,12 @@ function render() {
     else $(link).removeAttribute('aria-current');
   }
   $('h1 span').textContent = journal ? 'Мой журнал' : 'Доска квестов';
-  $('#subtitle').textContent = journal ? 'Ваши закладки и приключения в этом браузере' : 'Мини-кампании для D&D на 1–3 сессии';
+  $('#subtitle').textContent = journal ? 'Ваши закладки и приключения в этом браузере' : archive ? 'Архив · 9 коротких квестов для D&D' : '30 приключений для D&D 5e на 1–3 сессии';
   $('.controls').hidden = emptyJournal;
+  $('#find').hidden = emptyJournal || !!readingQuest;
+  if (emptyJournal) setSearch(false);
+  $('#more').hidden = limit>=visible.length;
+  $('#show-more').innerHTML = icon('scroll')+'Ещё квесты · '+Math.min(limit,visible.length)+' из '+visible.length;
   $('#random').disabled = visible.length === 0;
   $('#notice').hidden = storageReady;
   $('#notice').textContent = 'Хранилище отключено. Журнал доступен до перезагрузки страницы.';
@@ -148,17 +177,20 @@ function render() {
     if (!emptyJournal) empty.querySelector('button').onclick = resetFilters;
     board.append(empty);
   }
-  // Keep the original advertising nodes alive when the filters change.
-  const columns = matchMedia('(max-width: 720px)').matches ? 1 : matchMedia('(max-width: 1030px)').matches ? 2 : 3;
-  const breaks = columns === 2 ? [4, 8] : [3, 6];
-  ads.forEach((ad, index) => {
-    ad.hidden = journal || visible.length <= breaks[index];
-    if (!ad.isConnected) board.append(ad);
-  });
-  visible.forEach((q, index) => {
-    const next = index < breaks[0] ? ads[0] : index < breaks[1] ? ads[1] : null;
-    board.insertBefore(poster(q), next);
-  });
+  for (const q of visible.slice(0,limit)) board.append(poster(q));
+}
+function safeLink(q) {
+  const base = location.protocol === 'file:' ? 'https://alexpingwin.github.io/quests/' : location.origin+location.pathname;
+  return base+'#quest/'+q.id;
+}
+async function copyText(text, feedback) {
+  try {
+    await navigator.clipboard.writeText(text);
+    message(feedback);
+  } catch { window.prompt('Скопируйте текст',text); }
+}
+function copyPoster(q) {
+  return copyText(safeLink(q),'Ссылка скопирована. Сцены мастера будут закрыты.');
 }
 function showPage(content) {
   page.innerHTML = content;
@@ -173,30 +205,35 @@ function openQuest(q, push = true) {
     transient = true;
   }
   current = q;
+  document.title = q.name+' · Медный грифон';
   showPage(`<div class="sheet">
     ${art(q)}
     ${tag(q)}
     <h2 id="modal-title">${q.name}</h2>
-    <div class="details"><span>${icon('shield')}${range(q)} ур.</span><span>${icon('hourglass')}${lengthText(q)}</span><span>${icon('coin')}${q.gold} зм</span></div>
-    <p class="lead">${q.hook} ${q.job}</p><p class="client">${q.client}</p>
+    <div class="details"><span>${icon('shield')}${range(q)} ур.</span><span>${icon('hourglass')}${lengthText(q)}</span><span>${icon('coin')}${isCase(q)?"до ":""}${q.gold} зм</span></div>
+    ${isCase(q)?`<p class="location">${q.place} · 3–5 героев</p>`:''}
+    <p class="lead">${isCase(q)?q.job:q.hook+' '+q.job}</p><p class="client">${q.client}</p>
     <div id="actions"></div>
     <div class="utility"><button id="copy">${icon('link')}Скопировать ссылку</button>
     <button id="print">${icon('print')}Печать</button></div>
+    ${isCase(q) ? `<div class="gm-invitation">
+        <button id="open-guide" type="button" class="primary">${icon('book')}Открыть сценарий мастера</button>
+        <span>Сюжет, награды, бестиарий и раздатка · Спойлеры</span>
+      </div>` : `
     <details id="gm"><summary>${icon('feather')}Для мастера <small>Спойлеры</small>${icon('down')}</summary>
       <h3>Тайна</h3><p>${q.truth}</p>
       ${q.scenes.map(([title, body]) => `<h3>${title}</h3><p>${body}</p>`).join('')}
       <h3>Встреча</h3><p>${q.foe}</p>
       <h3>Развязка</h3><p>${q.end}</p>
     </details>
+    `}
     <div id="notes"></div>
   </div>`);
   refreshActions();
-  $('#copy').onclick = async () => {
-    const link = location.protocol === 'file:' ? 'https://alexpingwin.github.io/quests/#quest/' + q.id : location.href;
-    try {
-      await navigator.clipboard.writeText(link);
-      message('Ссылка скопирована. Сцены мастера будут закрыты.');
-    } catch { window.prompt('Скопируйте ссылку на объявление', link); }
+  $('#copy').onclick = () => copyPoster(q);
+  if (isCase(q)) $('#open-guide').onclick = () => {
+    history.pushState({fromQuest:true}, '', '#master/'+q.id);
+    route();
   };
   $('#print').onclick = () => window.print();
 }
@@ -231,10 +268,10 @@ function refreshActions() {
 function help() {
   showPage(`<div class="sheet info">${icon('die')}<h2 id="modal-title">Медный грифон</h2>
     <p>Бесплатная доска коротких приключений для D&amp;D. Соберите за столом мастера и 3–5 игроков.</p>
-    <h3>Выберите объявление</h3><p>Подберите уровень героев, тип истории и число сессий или доверьтесь кубику. Случайный квест учитывает фильтры. Награда указана в золотых монетах на всю группу.</p>
+    <h3>Выберите объявление</h3><p>Подберите уровень героев, тип истории и число сессий или доверьтесь кубику. Праздничные сценарии и девять прежних квестов находятся в меню «Подборка». Поиск по лупе учитывает название, место и текст объявления. Случайный квест учитывает фильтры. Награда указана в золотых монетах на всю группу.</p>
     <h3>Возьмите квест</h3><p>Закладка в углу сохраняет идею на потом. Кнопка «Взять квест» переносит его в журнал со статусом «В работе». Там же можно вести заметки и завершить приключение. Журнал хранится только в этом браузере.</p>
-    <h3>Сыграйте за столом</h3><p>Отправьте игрокам ссылку или распечатайте объявление. Секреты мастера по умолчанию свёрнуты. Для печати сценария сначала раскройте их. В печать не попадут личные заметки.</p>
-    <p>В сценах Сл означает сложность проверки, КД — класс доспеха. Подстройте число противников и урон под отряд. Для длинных историй номер перед названием сцены обозначает сессию.</p>
+    <h3>Сыграйте за столом</h3><p>Отправьте игрокам ссылку или распечатайте объявление. В новых квестах кнопка «Открыть сценарий мастера» ведёт к тексту, наградам и бестиарию. Пользуйтесь оглавлением и выдавайте карточки по одной. Для печати есть PDF. Заметки в печать не попадут.</p>
+    <p>В сценах Сл означает сложность проверки, КД — класс доспеха. Подстройте число противников и урон под отряд. Материалы мастера доступны любому посетителю, который сам их откроет.</p>
     <p class="fine">Независимый фанатский проект. Dungeons &amp; Dragons принадлежит Wizards of the Coast. Таверна с правообладателем не связана.</p></div>`);
 }
 function closePage() {
@@ -244,6 +281,7 @@ function closePage() {
   if (current) {
     const q = current;
     current = null;
+    document.title = boardTitle;
     render();
     const target = board.querySelector('a[href="#quest/' + q.id + '"]') || $(journal ? '#journal-link' : '#board-link');
     target.focus({preventScroll:true});
@@ -260,7 +298,33 @@ function dismiss() {
 }
 function route() {
   const id = location.hash.slice(1);
-  const quest = stories.find(q => 'quest/' + q.id === id);
+  const guide = adventures.find(q => 'master/'+q.id===id);
+  if (guide) {
+    if (!readingQuest) boardY = window.scrollY;
+    closePage();
+    readingQuest=guide;
+    $('#listing').hidden=true;
+    $('#find').hidden=true;
+    reader.hidden=false;
+    document.body.classList.add('in-guide');
+    document.title = guide.name+' · Сценарий мастера';
+    window.scrollTo(0,0);
+    reader.focus({preventScroll:true});
+    showGuide(guide);
+    return;
+  }
+  const wasReading=!!readingQuest;
+  if (wasReading) {
+    readingQuest=null;
+    reader.hidden=true;
+    reader.replaceChildren();
+    document.body.classList.remove('in-guide');
+    $('#listing').hidden=false;
+    document.title=boardTitle;
+    render();
+    window.scrollTo(0,boardY);
+  }
+  const quest = allStories.find(q => 'quest/' + q.id === id);
   if (quest) {
     transient = Boolean(history.state?.fromBoard);
     openQuest(quest, false);
@@ -269,14 +333,24 @@ function route() {
   const wasOpen = dialog.open;
   closePage();
   const next = id === 'journal';
-  if (next !== journal || !wasOpen) {
+  if (next !== journal || (!wasOpen && !wasReading)) {
     journal = next;
     resetFilters();
     window.scrollTo(0, 0);
   }
 }
-for (const select of filters) select.addEventListener('change', render);
-for (const width of [720,1030]) matchMedia('(max-width: ' + width + 'px)').addEventListener('change', render);
+function filterBoard() {limit=batch;render()}
+for (const select of filters) select.addEventListener('change',filterBoard);
+$('#query').oninput=filterBoard;
+$('#query').onkeydown=e=>{if(e.key==='Escape') $('#clear-search').click()};
+$('#clear-search').onclick=()=>{setSearch(false); filterBoard(); $('#find').focus()};
+$('#find').onclick=()=>{ if ($('#search-box').hidden) setSearch(true); else $('#clear-search').click() };
+$('#show-more').onclick=()=>{
+  const index=limit;
+  limit+=batch;
+  render();
+  board.querySelectorAll('h2 a')[index]?.focus({preventScroll:true});
+};
 for (const link of document.querySelectorAll('header a')) link.onclick = e => {
   if (link.hash === location.hash) {
     e.preventDefault();
@@ -299,7 +373,7 @@ window.addEventListener('beforeprint', () => {
   if (!dialog.open) return;
   const paper = page.firstElementChild.cloneNode(true);
   paper.id = 'print-copy';
-  paper.querySelectorAll('#notes, #actions, .utility, details:not([open]), summary').forEach(el => el.remove());
+  paper.querySelectorAll('#notes, #actions, .utility, .gm-invitation, details:not([open]), summary').forEach(el => el.remove());
   document.body.append(paper);
 });
 window.addEventListener('afterprint', () => $('#print-copy')?.remove());

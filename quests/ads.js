@@ -1,7 +1,7 @@
 // Впишите два разных ID баннеров, выданных РСЯ для этого сайта.
 const bannerIds = {
-  between: '',
-  lower: ''
+  left: '',
+  right: ''
 };
 
 (() => {
@@ -19,7 +19,7 @@ const bannerIds = {
     const renderTo = 'ad-' + position;
     box.classList.add('configured');
     const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting) || box.hidden) return;
+      if (!entries.some(entry => entry.isIntersecting) || !box.getClientRects().length) return;
       observer.disconnect();
       window.yaContextCb.push(() => {
         Ya.Context.AdvManager.render({

@@ -285,3 +285,198 @@ textarea::placeholder {color:#7b5636}
   .poster {break-inside:avoid;transform:none;width:50%;margin:0 auto 20px}
   .controls,header,footer,.sponsor {display:none}
 }
+
+/* Каталог и архив */
+.art.mine {background-image:url(assets/mine.webp);background-size:contain;background-position:center}
+.location {font-size:17px;margin-top:8px;color:#693f1c}
+.gm-invitation {border-top:1px solid #8e592770;padding-top:18px}
+.gm-invitation .primary {width:100%;height:auto;min-height:49px;white-space:normal;padding:9px 5px}
+.gm-invitation span {display:block;font-size:15px;margin-top:8px;color:#694126}
+#more {display:flex;justify-content:center;margin-top:42px}
+#search-box {display:flex;align-items:center;margin:-13px auto 30px;background:#1f110cef;color:var(--gold);max-width:620px;border:1px solid #ab7941;border-radius:4px;padding-left:14px;box-shadow:0 3px 8px #0006}
+#search-box input {background:none;border:none;color:var(--cream);font:inherit;padding:12px;flex:1;min-width:0}
+#search-box input::placeholder {color:#e6c699b8}
+#search-box input::-webkit-search-cancel-button {display:none}
+#search-box .icon {flex:none}
+#search-box:focus-within {outline:1px solid var(--gold)}
+#search-box input:focus {outline:0}
+#filters select {text-overflow:ellipsis}
+#filters optgroup {background:#281911;color:var(--cream)}
+.facts {gap:clamp(7px,3cqw,14px)}
+.facts>span:nth-child(2) {padding-left:clamp(7px,3cqw,14px)}
+@container (max-width:266px) {
+  .facts {font-size:15px}
+  .facts .i {width:15px}
+  .facts>span:not(.seal) {gap:3px}
+  .seal {width:18%}
+}
+@container (max-width:230px) {
+  .facts {font-size:14px}
+  .facts .i {display:none}
+}
+@media(min-width:721px) {
+  #filters .chosen select {padding-inline:13px 30px}
+  #filters .chosen .i:not(.down) {display:none}
+  #filters label:nth-child(2):has(option:checked:not([value=""])) {width:179px}
+  #filters label:nth-child(1) {width:181px}
+  #filters label:nth-child(3) {width:176px}
+  #filters label:nth-child(4) {width:176px}
+}
+@media(min-width:1031px) and (max-width:1240px) {
+  #filters label:nth-child(1) {width:153px}
+  #filters label:nth-child(3) {width:143px}
+  #filters label:nth-child(4) {width:149px}
+  .controls {width:min(90vw,1020px);position:relative;left:50%;transform:translateX(-50%)}
+  #filters label:nth-child(2):has(option:checked:not([value=""])) {width:166px}
+}
+@media(min-width:721px) and (max-width:1030px) {
+  #filters label:nth-child(1) {width:136px}
+  #filters label:nth-child(3) {width:125px}
+  #filters label:nth-child(4) {width:136px}
+  #filters label:nth-child(2):has(option:checked:not([value=""])) {width:152px}
+  #filters .chosen select {padding-left:7px;padding-right:24px}
+  #random {font-size:15px;padding-inline:9px;gap:4px}
+  #random .i {width:19px}
+}
+@media(min-width:721px) and (max-width:905px) {
+  #filters label:nth-child(1) {width:116px}
+  #filters label:nth-child(3) {width:100px}
+  #filters label:nth-child(4) {width:120px}
+  #filters label:nth-child(2):has(option:checked:not([value=""])) {width:138px}
+  #filters label,#random {font-size:15px}
+  #random .i {display:none}
+  #filters,.controls {gap:7px}
+  .brand {font-size:21px}
+  nav a {font-size:16px;gap:5px}
+  .tools button {width:34px}
+}
+@media(max-width:720px) {
+  #random {grid-column:1/-1}
+  #filters .chosen select {padding:0 23px 0 10px}
+  #filters .chosen .i:not(.down) {display:none}
+  .tools button {width:33px}
+  #search-box {font-size:16px;margin-top:-6px}
+  .gm-invitation span {font-size:14px}
+  #open-guide {font-size:17px}
+}
+@media(max-width:369px) {
+  .tools button {width:29px}
+  .brand {font-size:18px;gap:5px}
+  #filters .chosen select {font-size:13px}
+}
+
+@media(max-height:820px) {
+  #dialog .sheet:has(#open-guide) {padding-top:17px}
+  #dialog .sheet:has(#open-guide) .art {max-height:144px;width:min(67%,275px)}
+  #dialog .sheet:has(#open-guide) .lead {margin:10px auto 6px;padding-top:10px}
+  #dialog .sheet:has(#open-guide) #actions {margin-block:14px}
+  .gm-invitation {padding-top:10px}
+  #dialog .sheet:has(#open-guide) .utility {margin-bottom:10px}
+}
+
+/* Реклама видна только при наличии места с двух сторон. */
+.sponsor {display:none;position:fixed;top:max(86px,calc(50vh - 265px));width:min(300px,calc((100vw - 1200px)/2));max-height:calc(100dvh - 96px);overflow:hidden;z-index:1}
+#left {left:12px}
+#right {right:12px}
+.in-guide .sponsor {width:min(300px,calc((100vw - 952px)/2))}
+@media screen and (min-width:1280px) {
+  .in-guide .sponsor.configured {display:block}
+}
+@media screen and (min-width:1520px) {
+  body:not(:has(#journal-link[aria-current])) .sponsor.configured {display:block}
+}
+
+/* Книга мастера */
+#reader {width:min(900px,94%);margin:0 auto;outline:none}
+.read-head,.read-head button,.downloads,.downloads a,.booknav,.booknav label,.booknav>div,.rubric,.guide-bottom {display:flex;align-items:center}
+.read-head,.guide-bottom,.rubric {justify-content:space-between}
+.read-head {margin:24px auto 0;color:#f0d1a0;font-weight:650;font-size:17px;text-shadow:0 2px 3px #000}
+.read-head button:hover,.booknav button:hover,.booknav select:hover {color:#ffdc94}
+.reading-title {text-align:center;padding:17px 0 28px;color:#f2d2a3;text-shadow:0 2px 6px #000}
+.reading-title h1 {font-size:clamp(36px,4.2vw,60px);text-wrap:balance;margin:8px auto 12px}
+.reading-title h1::after,.reading-title h1::before {width:85px;flex:none}
+.reading-title p:first-child {text-transform:uppercase;letter-spacing:.11em;font-size:15px;font-weight:700}
+.booknav {position:sticky;top:0;z-index:3;gap:16px;justify-content:space-between;padding:10px 24px;color:#ffedc5;background:linear-gradient(180deg,#392318,#1d110b);border:1px solid #aa7745;border-radius:6px 6px 0 0;box-shadow:0 4px 10px #19090442;font-weight:700}
+.booknav label {flex:1;min-width:0;position:relative}
+.booknav select {width:100%;padding:7px 30px 7px 38px;appearance:none;border:1px solid #8a643b;border-radius:4px;background:#1e110b;text-overflow:ellipsis;color:var(--cream)}
+.booknav .i {width:20px;color:var(--gold)}
+.booknav label svg {position:absolute;left:10px;pointer-events:none}
+.booknav label .down {width:14px;left:auto;right:9px}
+.booknav>div {gap:clamp(13px,1.8vw,25px)}
+.booknav button {min-height:40px}
+.manuscript {background:linear-gradient(90deg,#c59b5a40,transparent 6% 94%,#c59b5a40),#f6e5c4;color:var(--ink);color-scheme:light;line-height:1.55;font-size:21px;padding:0 clamp(32px,6.2vw,84px);box-shadow:inset 0 0 45px #9a5c2322,0 13px 31px #0501009e;border:1px solid #b7975c;border-top:none;border-radius:0 0 5px 5px;overflow-wrap:anywhere}
+.manuscript :focus-visible {outline-color:var(--wine)}
+.chapter:focus {outline:none}
+.downloads {justify-content:center;gap:clamp(20px,4vw,48px);font-size:17px;padding:18px 0;border-bottom:1px solid #ae8356a1}
+.downloads a {gap:7px}
+.downloads a,.downloads button,.handout button,.handout a[download],.guide-bottom,.paper-ref {color:var(--wine);font-weight:750}
+.manuscript :is(a,button):hover {text-decoration:underline;text-underline-offset:3px}
+.chapter {padding:32px 0;border-bottom:1px solid #a4774d85;scroll-margin-top:70px}
+.chapter h3,.chapter h4 {text-wrap:balance}
+.rubric {color:#83512a;font-size:15px;font-weight:800;letter-spacing:.115em;text-transform:uppercase;gap:10px;margin-bottom:12px}
+.rubric span:last-child {white-space:nowrap;letter-spacing:.04em}
+.chapter h3 {font-size:clamp(28px,3vw,37px);letter-spacing:-.02em;line-height:1.14;margin:12px 0 16px}
+.chapter h3:not(:nth-child(2)) {margin-top:34px}
+.chapter h4 {font-size:1.2em;line-height:1.2;color:#77251b;margin:23px 0 8px}
+.chapter p {margin:0 0 13px}
+.chapter p:last-child {margin:0}
+.chapter blockquote,.roll,.handout {margin:17px 0 21px;padding:15px 23px;background:#fff9e355;border-left:3px solid #983721}
+.chapter blockquote {font-size:1.06em;font-style:italic;line-height:1.46}
+#treasure {margin-top:28px;scroll-margin-top:88px;font-size:1.42em}
+#treasure .i {margin-right:9px}
+.stats {display:grid;grid-template-columns:repeat(6,1fr);padding:11px 6px;border-block:1px solid #6b774a;color:#214a36;font-size:17px;text-align:center;gap:5px;margin:12px 0 15px;font-weight:700}
+.chapter .hint {color:#225042;font-size:.91em}
+.chapter .roll {font-size:.93em;border-color:#416253}
+.paper-ref {display:inline;text-decoration:underline;text-underline-offset:3px;text-decoration-style:dotted}
+.handout {border:1px solid #a07041;box-shadow:inset 0 0 0 4px #f4e1b9, inset 0 0 0 5px #bd9754;padding:22px 28px}
+.handout p {white-space:pre-line}
+.handout h4 {margin-top:0}
+.handout img {max-height:440px;max-width:100%;display:block;margin:10px auto 16px}
+.handout button,.handout a[download] {font-size:17px}
+.handout a[download] {margin-left:18px}
+.guide-bottom {padding:18px 0;font-size:18px}
+.guide-bottom .back {transform:rotate(90deg)}
+#memo label {font-size:17px}
+#memo textarea {font-size:19px}
+@media(max-width:850px) {
+  .booknav {display:block;padding:9px 16px 3px;font-size:16px}
+  .booknav>div {justify-content:space-around;gap:5px}
+  .booknav button {min-height:37px}
+  .manuscript {padding-inline:5.7%;font-size:19px}
+  .chapter,#treasure {scroll-margin-top:98px}
+  .reading-title h1::before,.reading-title h1::after {display:none}
+}
+@media(max-width:650px) {
+  .read-head {font-size:15px;gap:12px;margin:16px 3px 0}
+  .read-head button {gap:5px}
+  .reading-title {padding:14px 0 18px;font-size:16px}
+  .reading-title p:first-child,.rubric {font-size:12px;letter-spacing:.05em}
+  .booknav {padding-inline:9px}
+  .chapter {padding:22px 0}
+  .chapter blockquote,.roll {padding:12px 14px}
+  .downloads {gap:15px;font-size:16px;padding:14px 0}
+  .downloads button {display:none}
+  .stats {grid-template-columns:repeat(3,1fr);font-size:16px}
+  .handout {padding:19px}
+  .handout a[download] {display:block;margin:10px 0 0}
+  .guide-bottom {font-size:16px}
+}
+@media(max-width:375px) {
+  .booknav>div {font-size:14px}
+  .downloads {gap:8px;font-size:14px}
+  .guide-bottom,.read-head {font-size:14px}
+}
+@media print {
+  .in-guide #reader {width:100%}
+  .in-guide .manuscript {background:white;color:black;border:0;box-shadow:none;padding:0;font:normal 12pt/1.35 Alegreya,Georgia,serif}
+  .in-guide .reading-title,.in-guide h1 {color:black;text-shadow:none}
+  .reading-title h1::after,.reading-title h1::before,.booknav,.downloads,#memo,.read-head,.guide-bottom,.handout a[download],.handout button,#more,#search-box {display:none!important}
+  .chapter {padding:0;border:0}
+  .chapter + .chapter {break-before:page}
+  .chapter h3 {font-size:19pt}
+  .chapter h4,.rubric,.chapter h3 {break-after:avoid}
+  .chapter p,.chapter blockquote,.stats,.handout {break-inside:avoid}
+  .chapter blockquote {margin:12px 0;padding:7px 14px}
+  .stats {font-size:10pt;grid-template-columns:repeat(6,1fr)}
+  .paper-ref {text-decoration:none;color:black}
+}
