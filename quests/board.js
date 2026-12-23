@@ -29,8 +29,14 @@ function icon(name) {
 document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
 const allStories = [...adventures, ...stories];
 const isCase = q => Boolean(q.place);
-for (let i=1;i<=9;i++) $('#exact').append(new Option(i+' уровень','exact-'+i));
-for (const type of new Set(allStories.map(s => s.type))) $('#type').add(new Option(type, type));
+const adventurePage = $('#adventure');
+const featured = adventures.find(q => q.id===adventurePage?.dataset.quest);
+const landing = adventurePage || $('#listing');
+const questPath = q => isCase(q) ? q.slug+'.html' : '#quest/'+q.id;
+if (!featured) {
+  for (let i=1;i<=9;i++) $('#exact').append(new Option(i+' уровень','exact-'+i));
+  for (const type of new Set(allStories.map(s => s.type))) $('#type').add(new Option(type, type));
+}
 const filters = [...document.querySelectorAll('#filters select')];
 const board = $('#posters');
 const dialog = $('#dialog');
@@ -95,7 +101,7 @@ function poster(q) {
     <button class="bookmark icon" type="button" aria-label="${actionLabel(q)} · ${q.name}" title="${actionLabel(q)}">${icon('mark')}</button>
     ${art(q)}
     ${tag(q)}
-    <h2><a href="#quest/${q.id}">${q.name}</a></h2>
+    <h2><a href="${questPath(q)}">${q.name}</a></h2>
     <p>${q.hook}</p>
     <div class="facts">
       <span>${icon('hourglass')}${lengthText(q)}</span>
@@ -103,7 +109,13 @@ function poster(q) {
       ${seal(q)}
     </div>
     ${state && (journal || state !== 'saved') ? `<span class="ribbon">${progress[state]}</span>` : ''}`;
-  card.querySelector('a').addEventListener('click', event => {
+  if (isCase(q) && !journal) {
+    // Preserve the filtered board on a browser Back navigation, even without bfcache.
+    card.querySelector('a').addEventListener('click', event => {
+      if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+      history.replaceState({listing:{filters:filters.map(s=>s.value),limit,query:$('#query').value,y:scrollY}},'');
+    });
+  } else card.querySelector('a').addEventListener('click', event => {
     if (event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
     event.preventDefault();
     openQuest(q);
@@ -113,7 +125,7 @@ function poster(q) {
     const index = visible.indexOf(q);
     write(q, state ? null : {state:'saved'});
     render();
-    const marks = board.querySelectorAll('.bookmark');
+    const marks = board.querySelectorAll('article:not([hidden]) .bookmark');
     (marks[Math.min(index, marks.length - 1)] || $('#journal-link')).focus({preventScroll:true});
     message(state ? 'Закладка снята' : 'Квест добавлен в журнал');
   };
@@ -132,8 +144,11 @@ function resetFilters() {
   render();
 }
 function render() {
-  const [level,type,time,season] = filters.map(s => s.value);
   const saved = allStories.filter(statusOf);
+  $('#count').hidden = !saved.length;
+  $('#count').textContent = saved.length;
+  if (featured) return;
+  const [level,type,time,season] = filters.map(s => s.value);
   const archive = season==='archive';
   const pool = journal ? saved : archive ? stories : adventures;
   const normalize = s => s.toLowerCase().replace(/ё/g,'е');
@@ -149,8 +164,6 @@ function render() {
     return words.every(w=>search.includes(w));
   });
   const emptyJournal = journal && !saved.length;
-  $('#count').hidden = !saved.length;
-  $('#count').textContent = saved.length;
   for (const [link, active] of [['#journal-link', journal], ['#board-link', !journal]]) {
     if (active) $(link).setAttribute('aria-current', 'page');
     else $(link).removeAttribute('aria-current');
@@ -177,11 +190,15 @@ function render() {
     if (!emptyJournal) empty.querySelector('button').onclick = resetFilters;
     board.append(empty);
   }
-  for (const q of visible.slice(0,limit)) board.append(poster(q));
+  for (const [i,q] of visible.entries()) {
+    const card = poster(q);
+    card.hidden = i>=limit;
+    board.append(card);
+  }
 }
 function safeLink(q) {
-  const base = location.protocol === 'file:' ? 'https://alexpingwin.github.io/quests/' : location.origin+location.pathname;
-  return base+'#quest/'+q.id;
+  const base = location.protocol === 'file:' ? 'https://alexpingwin.github.io/quests/' : new URL('./',location.href);
+  return new URL(questPath(q),base).href;
 }
 async function copyText(text, feedback) {
   try {
@@ -237,8 +254,7 @@ function openQuest(q, push = true) {
   };
   $('#print').onclick = () => window.print();
 }
-function refreshActions() {
-  const q = current;
+function refreshActions(q = current) {
   const record = read(q);
   const state = record.state;
   const active = state === 'active';
@@ -247,7 +263,8 @@ function refreshActions() {
     <button type="button" id="save" class="secondary">${icon(state ? 'cross' : 'mark')}${state ? 'Убрать из журнала' : 'В закладки'}</button>`;
   const update = value => {
     write(q, value);
-    refreshActions();
+    refreshActions(q);
+    if (featured) render();
     $('#take').focus({preventScroll: true});
     message(!storageReady ? 'Журнал доступен только до перезагрузки' : value ? 'Мой журнал · ' + progress[value.state] : 'Квест убран из журнала');
   };
@@ -283,7 +300,7 @@ function closePage() {
     current = null;
     document.title = boardTitle;
     render();
-    const target = board.querySelector('a[href="#quest/' + q.id + '"]') || $(journal ? '#journal-link' : '#board-link');
+    const target = board.querySelector('a[href="' + questPath(q) + '"]') || $(journal ? '#journal-link' : '#board-link');
     target.focus({preventScroll:true});
   }
 }
@@ -298,12 +315,12 @@ function dismiss() {
 }
 function route() {
   const id = location.hash.slice(1);
-  const guide = adventures.find(q => 'master/'+q.id===id);
+  const guide = adventures.find(q => 'master/'+q.id===id && (!featured || q===featured));
   if (guide) {
     if (!readingQuest) boardY = window.scrollY;
     closePage();
     readingQuest=guide;
-    $('#listing').hidden=true;
+    landing.hidden=true;
     $('#find').hidden=true;
     reader.hidden=false;
     document.body.classList.add('in-guide');
@@ -319,10 +336,15 @@ function route() {
     reader.hidden=true;
     reader.replaceChildren();
     document.body.classList.remove('in-guide');
-    $('#listing').hidden=false;
+    landing.hidden=false;
     document.title=boardTitle;
     render();
     window.scrollTo(0,boardY);
+  }
+  if (featured) {
+    refreshActions(featured);
+    if (wasReading) $('#open-guide').focus({preventScroll:true});
+    return;
   }
   const quest = allStories.find(q => 'quest/' + q.id === id);
   if (quest) {
@@ -340,25 +362,39 @@ function route() {
   }
 }
 function filterBoard() {limit=batch;render()}
-for (const select of filters) select.addEventListener('change',filterBoard);
-$('#query').oninput=filterBoard;
-$('#query').onkeydown=e=>{if(e.key==='Escape') $('#clear-search').click()};
-$('#clear-search').onclick=()=>{setSearch(false); filterBoard(); $('#find').focus()};
-$('#find').onclick=()=>{ if ($('#search-box').hidden) setSearch(true); else $('#clear-search').click() };
-$('#show-more').onclick=()=>{
-  const index=limit;
-  limit+=batch;
-  render();
-  board.querySelectorAll('h2 a')[index]?.focus({preventScroll:true});
-};
-for (const link of document.querySelectorAll('header a')) link.onclick = e => {
-  if (link.hash === location.hash) {
-    e.preventDefault();
-    resetFilters();
-    window.scrollTo(0, 0);
+if (featured) {
+  if (location.protocol==='file:') {
+    document.querySelectorAll('a[href^="./"]').forEach(a=>a.href='index.html'+a.hash);
   }
-};
-$('#random').onclick = () => { if (visible.length) openQuest(visible[Math.floor(Math.random() * visible.length)]); };
+  $('#copy').onclick = () => copyPoster(featured);
+  $('#print').onclick = () => window.print();
+  $('#open-guide').onclick = e => {
+    if (e.ctrlKey || e.shiftKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    history.pushState({fromQuest:true}, '', '#master/'+featured.id);
+    route();
+  };
+} else {
+  for (const select of filters) select.addEventListener('change',filterBoard);
+  $('#query').oninput=filterBoard;
+  $('#query').onkeydown=e=>{if(e.key==='Escape') $('#clear-search').click()};
+  $('#clear-search').onclick=()=>{setSearch(false); filterBoard(); $('#find').focus()};
+  $('#find').onclick=()=>{ if ($('#search-box').hidden) setSearch(true); else $('#clear-search').click() };
+  $('#show-more').onclick=()=>{
+    const index=limit;
+    limit+=batch;
+    render();
+    board.querySelectorAll('h2 a')[index]?.focus({preventScroll:true});
+  };
+  for (const link of document.querySelectorAll('header a')) link.onclick = e => {
+    if (link.hash === location.hash) {
+      e.preventDefault();
+      resetFilters();
+      window.scrollTo(0, 0);
+    }
+  };
+  $('#random').onclick = () => { if (visible.length) openQuest(visible[Math.floor(Math.random() * visible.length)]); };
+}
 $('#help').onclick = $('#about').onclick = help;
 $('.close').onclick = dismiss;
 dialog.addEventListener('cancel', e => { e.preventDefault(); dismiss(); });
@@ -367,7 +403,12 @@ dialog.addEventListener('click', e => {
   if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dismiss();
 });
 window.addEventListener('hashchange', route);
-window.addEventListener('storage', () => { if (!dialog.open) render(); });
+function syncJournal() {
+  if (!dialog.open) render();
+  if (featured && !readingQuest && document.activeElement!==$('#note')) refreshActions(featured);
+}
+window.addEventListener('storage', syncJournal);
+window.addEventListener('pageshow', event => { if (event.persisted) syncJournal(); });
 // A modal can be clipped to its scroll position by the print engine.
 window.addEventListener('beforeprint', () => {
   if (!dialog.open) return;
@@ -409,5 +450,14 @@ $('#sound').onclick = async () => {
     $('#sound').title = (fireplace ? 'Выключить' : 'Включить') + ' звуки камина';
   } catch { message('Браузер не смог включить звук'); }
 };
-render();
-route();
+const previous = !featured && history.state?.listing;
+if (previous) {
+  filters.forEach((s,i)=>s.value=previous.filters[i]);
+  if (previous.query) {setSearch(true);$('#query').value=previous.query;}
+  limit=previous.limit;
+  render();
+  window.scrollTo(0,previous.y);
+} else {
+  render();
+  route();
+}

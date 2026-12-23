@@ -49,7 +49,7 @@ function bookBlock(s, q, pageIndex, index) {
 }
 function questExit(q) {
   if (history.state?.fromQuest) return history.back();
-  history.replaceState(null,'','#quest/'+q.id);
+  history.replaceState(null,'',featured ? location.pathname+location.search : '#quest/'+q.id);
   route();
 }
 function jumpGuide(id) {
@@ -138,7 +138,7 @@ async function showGuide(q) {
         ${handouts}
       </section>
       <section id="memo" tabindex="-1" class="chapter"></section>
-      <div class="guide-bottom"><button data-to="reader">${icon('back')}К началу</button><a href="#${journal?'journal':'board'}">Вернуться ${journal?'в журнал':'к доске'}</a></div>
+      <div class="guide-bottom"><button data-to="reader">${icon('back')}К началу</button><a href="${featured?(location.protocol==='file:'?'index.html':'./'):''}#${journal?'journal':'board'}">Вернуться ${journal?'в журнал':'к доске'}</a></div>
     </article>`;
   $('#leave').onclick=()=>questExit(q);
   $('#send').onclick=()=>copyPoster(q);
